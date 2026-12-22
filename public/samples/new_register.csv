@@ -1,0 +1,13 @@
+drawing_number,title,revision,status
+DRG-001,Foundation Plan,01,Approved
+DRG-002,Ground Floor Plan,03,Approved
+DRG-003,First Floor Plan,01,Approved
+DRG-004,Roof Plan,01,Approved
+DRG-005,North Elevation,02,Approved
+DRG-006,South Elevation,01,Approved
+DRG-007,East Elevation,01,Approved
+DRG-008,West Elevation,01,Approved
+DRG-009,Section A-A,01,Approved
+DRG-010,Section B-B,01,Approved
+DRG-011,Detail - Stair Connection,01,For Review
+DRG-012,Detail - Window Head,01,For Review
