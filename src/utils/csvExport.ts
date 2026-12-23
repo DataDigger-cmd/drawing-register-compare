@@ -1,5 +1,7 @@
 import type { ComparisonRow } from '../types';
 
+const FORMULA_PREFIXES = ['=', '+', '-', '@'] as const;
+
 export function exportComparisonToCSV(comparisons: ComparisonRow[]): string {
   const headers = [
     'Drawing Number',
@@ -33,10 +35,23 @@ export function exportComparisonToCSV(comparisons: ComparisonRow[]): string {
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
 }
 
+function protectAgainstFormulaInjection(value: string): string {
+  // Prefix with single quote if value starts with formula trigger characters
+  // This forces spreadsheet applications to treat the cell as text
+  const trimmed = value.trimStart();
+  if (FORMULA_PREFIXES.some(prefix => trimmed.startsWith(prefix))) {
+    return `'` + value;
+  }
+  return value;
+}
+
 function escapeCSV(value: string): string {
+  // First, protect against formula injection
+  const protectedValue = protectAgainstFormulaInjection(value);
+
   // Spreadsheet-safe: escape double quotes by doubling them, wrap in quotes if contains comma, quote, or newline
-  const needsQuotes = /[",\n\r]/.test(value);
-  const escaped = value.replace(/"/g, '""');
+  const needsQuotes = /[",\n\r]/.test(protectedValue);
+  const escaped = protectedValue.replace(/"/g, '""');
   return needsQuotes ? `"${escaped}"` : escaped;
 }
 

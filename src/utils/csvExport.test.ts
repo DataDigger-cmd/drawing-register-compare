@@ -153,4 +153,117 @@ describe('exportComparisonToCSV', () => {
 
     expect(csv).toContain('émojis 🎯');
   });
+
+  describe('formula injection protection', () => {
+    it('prefixes values starting with = with single quote', () => {
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: '=SUM(A1:A10)' }),
+          newValues: createDrawingRow({ title: '=SUM(A1:A10)' }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      // Should be prefixed with single quote (not quoted since no special chars)
+      expect(csv).toContain("'=SUM(A1:A10)");
+    });
+
+    it('prefixes values starting with + with single quote', () => {
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: '+1-2' }),
+          newValues: createDrawingRow({ title: '+1-2' }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      expect(csv).toContain("'+1-2");
+    });
+
+    it('prefixes values starting with - with single quote', () => {
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: "-cmd|' /C calc'!A0" }),
+          newValues: createDrawingRow({ title: "-cmd|' /C calc'!A0" }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      expect(csv).toContain("'-cmd|' /C calc'!A0");
+    });
+
+    it('prefixes values starting with @ with single quote', () => {
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: '@SUM(1,2)' }),
+          newValues: createDrawingRow({ title: '@SUM(1,2)' }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      expect(csv).toContain("'@SUM(1,2)");
+    });
+
+    it('does not prefix normal values', () => {
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: 'Normal text' }),
+          newValues: createDrawingRow({ title: 'Normal text' }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      expect(csv).toContain('Normal text');
+      expect(csv).not.toContain("'Normal");
+    });
+
+    it('protects values with leading whitespace before formula char', () => {
+      // trimStart removes leading whitespace, so formula char at start after trim
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: '  =SUM(A1)' }),
+          newValues: createDrawingRow({ title: '  =SUM(A1)' }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      // Should still be protected since trimStart removes leading whitespace
+      expect(csv).toContain("'  =SUM(A1)");
+    });
+
+    it('protects drawing numbers that look like formulas', () => {
+      const comparisons = [
+        createComparisonRow({
+          drawingNumber: '=1+1',
+          oldValues: createDrawingRow({ drawing_number: '=1+1' }),
+          newValues: createDrawingRow({ drawing_number: '=1+1' }),
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      expect(csv).toContain("'=1+1");
+    });
+
+    it('protects changedFields that look like formulas', () => {
+      const comparisons = [
+        createComparisonRow({
+          oldValues: createDrawingRow({ title: 'Old' }),
+          newValues: createDrawingRow({ title: 'New' }),
+          changedFields: ['=HYPERLINK("http://evil.com")' as keyof DrawingRow],
+        }),
+      ];
+
+      const csv = exportComparisonToCSV(comparisons);
+
+      // Contains quotes so will be CSV-quoted, and formula-protected
+      expect(csv).toContain('\'=HYPERLINK(""http://evil.com"")');
+    });
+  });
 });
